@@ -1,0 +1,107 @@
+---
+title: "Single cell processing"
+output:
+  html_document:
+    df_print: paged
+---
+
+# =============================================================================
+# Project: HIPC annotator project 
+# Study : infection study 4
+# =============================================================================
+
+# =============================================================================
+# STAGE 2: Clustering
+# =============================================================================
+
+# 1. LOAD LIBS
+
+
+```{r}
+library(Seurat)
+library(scCustomize)
+library(Matrix)
+library(ggplot2)
+library(tidyverse)
+library(SeuratDisk)
+library(DoubletFinder)
+library(clustree)
+```
+
+
+# 2. LOAD THE OBJECT
+
+
+```{r}
+
+so = readRDS('so_noDubs.rds')
+so
+
+```
+
+# 3. HVG
+
+```{r}
+
+# Identify Highly Variable Features
+so <- FindVariableFeatures(so, selection.method = "vst", nfeatures = 2000)
+```
+
+```{r}
+
+# Scale
+so <- ScaleData(so, features = VariableFeatures(object = so))
+```
+
+# 3. PCA and UMAP
+
+```{r}
+# PCA
+so <- RunPCA(so, features = VariableFeatures(object = so), verbose = FALSE)
+ElbowPlot(so)
+pcs_to_use <- 1:20 
+```
+
+
+```{r}
+# Build a Shared Nearest Neighbor (SNN) graph
+so <- FindNeighbors(so, dims = pcs_to_use)
+```
+
+```{r}
+so <- RunUMAP(so, dims = pcs_to_use)
+```
+
+# 4. CLUSTERING
+
+
+```{r}
+so <- FindClusters(
+  so, 
+  resolution = seq(0.4, 1.4, by = 0.2)
+)
+
+# 2. Plot the clustering tree
+clustree(so, prefix = "RNA_snn_res.")
+```
+
+```{r}
+DimPlot(so, reduction = "umap", label = TRUE, pt.size = 0.5) +
+  ggtitle("UMAP Clustering Results") +
+  theme(plot.title = element_text(hjust = 0.5))
+
+```
+
+
+
+```{r}
+saveRDS(so, file='so_noDubs_clustered.rds')
+```
+
+# 11. SUMMARY
+
+```{r}
+getwd()
+Sys.Date()
+sessionInfo()
+```

@@ -1,0 +1,25 @@
+cluster number,cell type annotation,notes
+0,CD8 Cytotoxic / T Effector Memory,"Strong markers CD8A, GZMH. Ambiguous TRDV2."
+1,Monocyte,Markers associated with monocyte/macrophage.
+2,Unknown,Markers not in ontology.
+3,Unknown,Markers not in ontology.
+4,Treg,"FOXP3, IL2RA positive."
+5,Unknown,Markers not in ontology.
+6,B Cell,"Pan-B cell markers MS4A1, CD22."
+7,MAIT Cell,"MAIT cell markers SLC4A10, CXCR6."
+8,Unknown,Markers not in ontology.
+9,Unknown,Markers not in ontology.
+10,Unknown,Markers not in ontology.
+11,Plasma Cell,High Ig light chains.
+12,DC,LAMP3 associated with DC.
+13,Plasma Cell,High Ig markers.
+14,Proliferating Cell,"MKI67, TOP2A indicate proliferation."
+15,Unknown,Markers not in ontology.
+16,Plasma Cell,High Ig markers.
+17,RBC,Canonical RBC markers.
+18,Unknown,Ambiguous markers.
+19,Unknown,Markers not in ontology.
+20,Platelet,Canonical platelet markers.
+21,Unknown,Markers not in ontology.
+22,HSC,CD34 indicates HSC.
+23,Neutrophil,Canonical neutrophil markers.

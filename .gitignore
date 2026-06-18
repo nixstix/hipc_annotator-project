@@ -1,0 +1,18 @@
+# R
+*.rds
+*.RData
+*.Rhistory
+
+# Large data files
+*.zip
+*.h5
+*.h5ad
+*.loom
+
+# Rendered outputs
+*.html
+*.pdf
+
+# OS
+.DS_Store
+Thumbs.db

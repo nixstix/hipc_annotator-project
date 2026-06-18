@@ -1,0 +1,145 @@
+---
+title: "TCR processing"
+output:
+  html_document:
+    df_print: paged
+---
+
+# =============================================================================
+# Project: HIPC annotator project 
+# Study : infection study 4
+# =============================================================================
+
+# =============================================================================
+# STAGE 4: Examine markers 
+# =============================================================================
+
+# 1. LOAD LIBS
+
+
+```{r}
+library(Seurat)
+library(scCustomize)
+library(Matrix)
+library(ggplot2)
+library(tidyverse)
+library(SeuratDisk)
+library(zellkonverter)
+library(DoubletFinder)
+library(presto)
+library(SCpubr)
+```
+
+
+# 2. LOAD THE UNPROCESSED MATRIX
+
+
+```{r}
+
+so = readRDS('so_noDubs_clustered.rds')
+so
+
+res = 'RNA_snn_res.1'
+Idents(so) = res
+table(Idents(so))
+
+so@meta.data$Cluster_number = so@meta.data[, res]
+```
+
+# 2. INITIAL PLOTS
+
+```{r}
+DE = read_tsv('DE_markers.tsv')
+# display dotplot
+DEG = DE %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 3) %>%
+  pull(gene) %>%
+  unique()
+
+p <- SCpubr::do_DotPlot(sample = so, 
+                        features = DEG, flip = T)
+p
+
+dubs = read_tsv('doublets.tsv')
+```
+
+# 3. SEE AI RESULTS
+
+```{r}
+d1 = read_csv('cluster_cell_type_annotations_claude.csv')
+colnames(d1)[[2]] = 'Claude_annotation'
+colnames(d1)[[1]] = 'Cluster_number'
+
+d2 = read_csv('cluster_cell_type_annotations_gemini.csv')
+colnames(d2)[[2]] = 'Gemini_annotation'
+colnames(d2)[[1]] = 'Cluster_number'
+
+degs = full_join(d2, d1, by = 'Cluster_number')
+head(degs)
+
+```
+```{r}
+# A few manual assignments:
+
+degs$final_annotation = degs$Claude_annotation  
+degs[degs$Cluster_number == '14', 'final_annotation'] = 'Proliferating Cell'
+degs$Cluster_number = as.factor(degs$Cluster_number)
+degs$Cluster_number %in% so@meta.data$Cluster_number
+```
+
+# 4. ADD ANNOTATIONS TO OBJECT
+
+```{r}
+
+meta = so@meta.data 
+meta = left_join(meta, degs, by ='Cluster_number')
+head(meta)
+rownames(meta) = meta$cell_id
+
+so@meta.data = meta
+```
+
+```{r}
+DimPlot_scCustom(so, group.by = 'Cluster_number')
+DimPlot_scCustom(so, group.by = 'final_annotation')
+DimPlot_scCustom(so, group.by = 'final_annotation', split.by = 'arm', label = T)
+```
+
+# 3. COMBINE ANNOTATIONS
+
+```{r}
+annot = read_tsv('../infection_study_04_annotation_template.tsv')
+table(meta$cell_id %in% annot$cell_barcode) 
+
+annot_to_submit = left_join(annot, meta[,c('cell_id', 'final_annotation')], by = c('cell_barcode'='cell_id'))
+table(annot_to_submit$final_annotation)
+```
+
+```{r}
+# doublets
+head(annot_to_submit[annot_to_submit$cell_barcode %in% dubs$cell_id, ])
+annot_to_submit[annot_to_submit$cell_barcode %in% dubs$cell_id ,'final_annotation' ] = 'Doublet'
+
+# missing values must be low-Q
+table(is.na(annot_to_submit$final_annotation))
+annot_to_submit[is.na(annot_to_submit$final_annotation)  ,'final_annotation' ] = 'Low-Q'
+```
+
+```{r}
+annot_to_submit$predicted_cell_type = annot_to_submit$final_annotation
+table(annot_to_submit$predicted_cell_type)
+nrow(annot_to_submit) == nrow(annot)
+```
+
+```{r}
+write_csv(annot_to_submit[,c('cell_barcode', 'predicted_cell_type')], file='annotation.csv')
+```
+
+# 4. SUMMARY
+
+```{r}
+getwd()
+Sys.Date()
+sessionInfo()
+```
