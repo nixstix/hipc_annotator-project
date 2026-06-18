@@ -1,0 +1,247 @@
+---
+title: "Single cell processing"
+output:
+  html_document:
+    df_print: paged
+---
+
+# =============================================================================
+# Project: HIPC annotator project 
+# Study : vaccination study 08
+# =============================================================================
+
+# =============================================================================
+# STAGE 1: Data Loading & Initial Seurat Object Creation
+# =============================================================================
+
+# 1. LOAD LIBS
+
+
+```{r}
+library(Seurat)
+library(scCustomize)
+library(Matrix)
+library(ggplot2)
+library(tidyverse)
+library(SeuratDisk)
+library(DoubletFinder)
+```
+
+
+# 2. LOAD THE UNPROCESSED MATRIX
+
+
+```{r}
+
+so = readRDS('../vaccination_study_08_unfiltered.rds')
+so
+
+so@meta.data$cell_id = rownames(so@meta.data)
+```
+
+```{r}
+head(so@meta.data)
+cats_of_interest = c('orig.ident', 'subject_id', 'arm', 'timepoint')
+```
+
+```{r}
+p1 <- VlnPlot_scCustom(so, 
+              features = "nCount_RNA", 
+              group.by = 'subject_id',
+              pt.size = 0,
+              log = TRUE) +
+  ggtitle("UMI count") +
+  NoLegend()
+
+
+p1
+
+p2 <- VlnPlot_scCustom(so, 
+              features = "nCount_RNA", 
+              group.by = 'arm',
+              pt.size = 0,
+              log = TRUE) +
+  ggtitle("UMI count") +
+  NoLegend()
+
+
+p2
+
+
+
+```
+# 3. FILTER 
+
+```{r}
+# assumed batch
+split_var <- "arm" 
+
+# Calculate percentage mitochondria
+so[["percent.mt"]] <- PercentageFeatureSet(so, pattern = "^MT-")
+
+```
+
+```{r}
+
+# Plot nCount_RNA vs nFeature_RNA & percent.mt (Pre-filtering)
+
+p1_pre <- FeatureScatter(so, feature1 = "nCount_RNA", feature2 = "nFeature_RNA", split.by = split_var) +
+  ggtitle("Pre-Filter: nCount vs nFeature")
+
+p2_pre <- FeatureScatter(so, feature1 = "nCount_RNA", feature2 = "percent.mt", split.by = split_var) +
+  ggtitle("Pre-Filter: nCount vs Percent MT")
+
+# Display the plots side-by-side
+p1_pre 
+p2_pre
+
+```
+
+```{r}
+
+# Filter based on 3 MADs and 15% mitochondria
+meta_data <- so@meta.data
+
+# Calculate 3 MAD thresholds for nCount_RNA
+count_median <- median(meta_data$nCount_RNA)
+count_mad    <- mad(meta_data$nCount_RNA)
+count_lower  <- max(0, count_median - (3 * count_mad)) # Ensure it doesn't drop below 0
+count_upper  <- count_median + (3 * count_mad)
+
+# Calculate 3 MAD thresholds for nFeature_RNA
+feat_median  <- median(meta_data$nFeature_RNA)
+feat_mad     <- mad(meta_data$nFeature_RNA)
+feat_lower   <- max(200, feat_median - (3 * feat_mad)) # 200 is a standard minimum floor for cells
+feat_upper   <- feat_median + (3 * feat_mad)
+
+# Define the hard threshold for mitochondria
+max_mito <- 15
+
+# Print the calculated thresholds to the console
+cat("QC Thresholds Applied:\n",
+    "nCount_RNA range:", count_lower, "-", count_upper, "\n",
+    "nFeature_RNA range:", feat_lower, "-", feat_upper, "\n",
+    "Max percent.mt:", max_mito, "%\n")
+
+```
+
+```{r}
+# Plot 1: nCount_RNA vs nFeature_RNA
+p1_pre <- FeatureScatter(so, feature1 = "nCount_RNA", feature2 = "nFeature_RNA", split.by = split_var) +
+  # Add vertical lines for nCount thresholds
+  geom_vline(xintercept = c(count_lower, count_upper), linetype = "dashed", linewidth = 0.8) +
+  # Add horizontal lines for nFeature thresholds
+  geom_hline(yintercept = c(feat_lower, feat_upper), linetype = "dashed",  linewidth = 0.8) +
+  ggtitle("Pre-Filter: nCount vs nFeature")
+
+# Plot 2: nCount_RNA vs percent.mt
+p2_pre <- FeatureScatter(so, feature1 = "nCount_RNA", feature2 = "percent.mt", split.by = split_var) +
+  # Add vertical lines for nCount thresholds
+  geom_vline(xintercept = c(count_lower, count_upper), linetype = "dashed", linewidth = 0.8) +
+  # Add horizontal line for the 15% mitochondrial threshold
+  geom_hline(yintercept = max_mito, linetype = "dashed",  linewidth = 0.8) +
+  ggtitle("Pre-Filter: nCount vs Percent MT")
+
+# Display the plots side-by-side with patchwork
+
+p1_pre 
+p2_pre
+```
+
+```{r}
+# Apply the subset filtering
+so_filtered <- subset(
+  x = so,
+  subset = nCount_RNA >= count_lower & nCount_RNA <= count_upper &
+           nFeature_RNA >= feat_lower & nFeature_RNA <= feat_upper &
+           percent.mt < max_mito
+)
+so_filtered
+```
+
+```{r}
+# Replot (Post-filtering)
+p1_post <- FeatureScatter(so_filtered, feature1 = "nCount_RNA", feature2 = "nFeature_RNA", split.by = split_var) +
+  ggtitle("Post-Filter: nCount vs nFeature")
+
+p2_post <- FeatureScatter(so_filtered, feature1 = "nCount_RNA", feature2 = "percent.mt", split.by = split_var) +
+  ggtitle("Post-Filter: nCount vs Percent MT")
+
+# Display the post-filtered plots side-by-side
+p1_post 
+p2_post
+```
+
+
+
+```{r}
+DefaultAssay(so_filtered) <- "RNA"
+so_filtered = NormalizeData(so_filtered)
+
+```
+
+```{r}
+so_filtered <- FindVariableFeatures(so_filtered, selection.method = "vst", nfeatures = 2000)
+so_filtered <- ScaleData(so_filtered)
+so_filtered <- RunPCA(so_filtered)
+so_filtered <- RunUMAP(so_filtered, dims = 1:10)
+
+```
+
+```{r}
+ElbowPlot(so_filtered)
+
+
+```
+
+# 4. DOUBLETS
+
+```{r}
+## pK Identification (no ground-truth) ---------------------------------------------------------------------------------------
+#sweep.res <- paramSweep(so_filtered, PCs = 1:10, sct = FALSE)
+#sweep.stats <- summarizeSweep(sweep.res, GT = FALSE)
+#bcmvn <- find.pK(sweep.stats)
+#best.pK <- as.numeric(as.character(bcmvn$pK[which.max(bcmvn$BCmetric)]))
+#best.pK
+```
+
+```{r}
+#nExp_poi <- round(0.075*nrow(so@meta.data))
+#so_filtered <- doubletFinder(so_filtered, PCs = 1:10, pN = 0.25, pK = best.pK, nExp = nExp_poi, r---euse.pANN = NULL, sct = FALSE)
+
+```
+
+```{r}
+#doublets = grep('DF.classification', colnames(so_filtered@meta.data), value = T)
+#DimPlot_scCustom(so_filtered, group.by = doublets)
+#DimPlot_scCustom(so_filtered, group.by = doublets, split.by='arm')
+#DimPlot_scCustom(so_filtered, group.by = 'arm')
+#DimPlot_scCustom(so_filtered, group.by = 'subject_id', split.by = 'arm')
+
+#so_filtered@meta.data$Classification  = so_filtered@meta.data[, doublets]
+```
+
+```{r}
+# remove doublets
+#idx = so_filtered@meta.data %>% filter( Classification == 'Doublet') %>% select(cell_id,Classification )
+#write_tsv(idx, file='doublets.tsv')
+
+```
+# 5. SAVE SINGLETS
+
+```{r}
+#Idents(so_filtered) = 'Classification'
+#so_noDubs = subset(so_filtered, idents = 'Singlet')
+#so_noDubs
+#saveRDS(so_noDubs, file='so_noDubs.rds')
+
+saveRDS(so_filtered, file='so_noDubs.rds')
+```
+
+# 6. SUMMARY
+
+```{r}
+getwd()
+Sys.Date()
+sessionInfo()
+```
