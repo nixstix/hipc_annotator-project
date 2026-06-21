@@ -1,0 +1,76 @@
+---
+title: "TCR processing"
+output:
+  html_document:
+    df_print: paged
+---
+
+# =============================================================================
+# Project: HIPC annotator project 
+# Study : vaccination_study_07
+# =============================================================================
+
+# =============================================================================
+# STAGE 3: DE 
+# =============================================================================
+
+# 1. LOAD LIBS
+
+
+```{r}
+library(Seurat)
+library(scCustomize)
+library(Matrix)
+library(ggplot2)
+library(tidyverse)
+library(SeuratDisk)
+library(DoubletFinder)
+library(presto)
+library(SCpubr)
+```
+
+
+# 2. LOAD THE UNPROCESSED MATRIX
+
+
+```{r}
+
+so = readRDS('so_noDubs_clustered.rds')
+so
+
+res = 'RNA_snn_res.0.8'
+Idents(so) = res
+table(Idents(so))
+```
+
+# 2. FIND MARKERS
+
+```{r}
+DE = FindAllMarkers(so, assay = 'RNA', only.pos = TRUE)
+table(DE$cluster)
+
+# display dotplot
+DEG = DE %>%
+  group_by(cluster) %>%
+  slice_max(order_by = avg_log2FC, n = 5) %>%
+  pull(gene) %>%
+  unique()
+
+p <- SCpubr::do_DotPlot(sample = so, 
+                        features = DEG, flip = T)
+p
+```
+
+# 3. SAVE
+
+```{r}
+write_tsv(rownames_to_column(DE, 'gene_unique'), file='DE_markers.tsv')
+```
+
+# 4. SUMMARY
+
+```{r}
+getwd()
+Sys.Date()
+sessionInfo()
+```

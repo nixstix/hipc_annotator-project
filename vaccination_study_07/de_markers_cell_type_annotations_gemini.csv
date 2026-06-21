@@ -1,0 +1,24 @@
+cluster number,cell type annotation,notes
+0,CD4 T Cell (ab),"Shows clear T-cell identifiers (IL7R, CD3D/E/G, GATA3) without pure naive or regulatory specifics."
+1,CD4 Naive / T Central Memory,"Marked strongly by LEF1, CCR7, MAL, and TSHZ2 (Naive/CM signature)."
+2,Intermediate Monocyte,Enriched for TMEM176A/B and FCGR1B.
+3,NK Cell,"Marked by cytotoxic signaling (SH2D1B, KIR3DL1, PRSS57) without TCR components."
+4,CD4 Naive / T Central Memory,"Shares key Naive/CM features (CCR7, LEF1, MAL) alongside SCGB3A1 expression."
+5,gdT Cell,"Enriched for gamma-delta TCR elements (TRGV2, TRGV9, TRGC2)."
+6,Naive B Cell,"Clean pan-B cell tracking (TCL1A, FCER2, CD22) alongside IGHD."
+7,T Cell,"Generic lineage markers (CREM, CD69, DUSP2) necessitate mapping to parent T Cell node."
+8,Plasma Cell,"Characterized by extreme expression of mature immunoglobulins (IGHA2, IGHG2, IGHG4)."
+9,CD4 Naive / T Central Memory,Strong representation of CCR7 and TSHZ2.
+10,Treg,"High expression of regulatory markers FOXP3, IL2RA, CTLA4, and TIGIT."
+11,gdT Cell,"Expresses unique gamma-delta locus configurations (TRGV5, TRAV14DV4)."
+12,CD8 Cytotoxic / T Effector Memory,Positive for CD8B and CD8A combined with tracking markers like NELL2 and NRCAM.
+13,NK Cell,"Exhibiting structural NK receptors (KIR2DL3, KIR3DL2, KIR2DL1, NCR1)."
+14,T Cell,Dominated by ribosomal structural transcriptomes alongside CCR7.
+15,Classical Monocyte,"Inflammatory response profiles (IL1A, TNFAIP6, OLR1, HCAR2/3)."
+16,MAIT Cell,"Captured via canonical terminal markers SLC4A10, RORC, IL23R, and CXCR6."
+17,CD8 Cytotoxic / T Effector Memory,"Active cytotoxic gene signature (ZNF683, GZMH, FGFBP2, KLRG1)."
+18,Unknown,"Ambiguous signature (TMEM40, SCGB1C1, ARMC3, GP9); potential technical artifact."
+19,Platelet,"Canonical matching using standard thrombocyte markers (PPBP, ITGA2B, PF4V1)."
+20,Plasmacytoid DC,"Classic Type-I Interferon tracking hallmarks (IFI44L, IFIT1, RSAD2, MX1)."
+21,Proliferating Cell,"Isolated via cell-cycle controllers (MKI67, TYMS, BIRC5); not an explicit ontology node."
+22,Unknown,"Highly obscure genetic signature (AL137076.1, TMEM252) with trace hemoglobin."
